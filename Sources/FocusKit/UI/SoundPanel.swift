@@ -131,7 +131,7 @@ struct Presets: View {
                         .font(.callout.weight(.medium))
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .chipShape(fill: Surface.fill(on: mixer.autoEvery != nil))
+                .chipShape(on: mixer.autoEvery != nil)
                 .disabled(!mixer.canAuto)
                 .help(mixer.canAuto
                     ? "Play a random pairing and change it on a timer"

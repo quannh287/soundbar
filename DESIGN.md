@@ -32,11 +32,12 @@ and the overlay paints black over the whole display. So the source system applie
 
 | Role | Value | Where |
 |---|---|---|
-| accent | `#cc785c` | selected tile/chip fill, 7-day strip bars, overlay focus ring |
+| accent | `#cc785c` light / `#e3917a` dark | selected tile/chip fill, 7-day strip bars, overlay focus ring |
 | warning | `#d4a017` | "Pinned window is gone" — the only other hue in the app |
 | canvas | `NSColor.black` | the dim overlay — it must be true black, it is a scrim |
 | surfaces | `Color.primary` at 0.07 / 0.14 / +0.06 hover | the one opacity ladder, `Surface.fill` |
-| hairline | `Color.primary.opacity(0.25)`, 1px dashed | empty-preset chip only |
+| hairline | `Color.primary.opacity(0.25)`, 1px dashed | empty-preset chip |
+| selected edge | accent at 0.7, 1px | every selected tile/chip — a coral wash alone reads brown on dark |
 
 Rules, carried over from the source system:
 

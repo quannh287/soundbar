@@ -1,10 +1,16 @@
+import AppKit
 import SwiftUI
 
 /// Claude's palette (getdesign.md/claude/design-md): one warm coral accent and a single
 /// amber warning. Everything else stays `Color.primary`/`.secondary` so the panel still
 /// follows the system appearance behind its material.
 enum Palette {
-    static let accent = Color(.sRGB, red: 0.800, green: 0.471, blue: 0.361)   // #cc785c
+    // #cc785c went muddy brown on the dark material; dark mode lifts it to #e3917a.
+    static let accent = Color(nsColor: NSColor(name: nil) { look in
+        look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.890, green: 0.569, blue: 0.478, alpha: 1)
+            : NSColor(srgbRed: 0.800, green: 0.471, blue: 0.361, alpha: 1)
+    })
     static let warning = Color(.sRGB, red: 0.831, green: 0.627, blue: 0.090)  // #d4a017
 }
 
@@ -15,19 +21,18 @@ enum Surface {
         on ? Palette.accent.opacity(hovering ? 0.28 : 0.22)
            : Color.primary.opacity((raised ? 0.14 : 0.07) + (hovering ? 0.06 : 0))
     }
+
+    /// A low-alpha coral fill alone reads as brown on dark; the hairline keeps "selected" coral.
+    static let selectedEdge = Palette.accent.opacity(0.7)
 }
 
 extension View {
-    /// Padding, shape and hit area of a pill in the panel. `fill` nil draws the dashed
-    /// outline the "save a preset" chip uses to read as an empty slot.
-    func chipShape(fill: Color?) -> some View {
+    /// Padding, shape and hit area of a pill that is not a `PanelButton` (the Auto menu).
+    func chipShape(on: Bool) -> some View {
         padding(.horizontal, 12).padding(.vertical, 7)
             .background {
-                if let fill { Capsule().fill(fill) }
-                else {
-                    Capsule().strokeBorder(Color.primary.opacity(0.25),
-                                           style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                }
+                Capsule().fill(Surface.fill(on: on))
+                if on { Capsule().strokeBorder(Surface.selectedEdge) }
             }
             .contentShape(Capsule())
     }
@@ -65,6 +70,7 @@ struct PanelButton<S: InsettableShape>: ButtonStyle {
                                            style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
                     } else {
                         shape.fill(Surface.fill(on: on, hovering: hovering, raised: raised))
+                        if on { shape.strokeBorder(Surface.selectedEdge) }
                     }
                 }
                 .contentShape(shape)
