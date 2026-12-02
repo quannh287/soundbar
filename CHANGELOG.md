@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/quannh287/soundbar/compare/v0.12.0...v0.13.0) (2026-12-02)
+
+
+### Features
+
+* replace app icon with a lit window and sound wave ([0474baf](https://github.com/quannh287/soundbar/commit/0474baff32f16a0699076544deb89a745b6afd04))
+
 ## [0.12.0](https://github.com/quannh287/soundbar/compare/v0.11.2...v0.12.0) (2026-11-26)
 
 
