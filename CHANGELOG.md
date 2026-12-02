@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/quannh287/soundbar/compare/v0.13.0...v0.13.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* brighter coral and a selected edge so dark mode stops reading brown ([43e304d](https://github.com/quannh287/soundbar/commit/43e304d763b73ca8e8f2c2d3bdfb228e10b34503))
+
 ## [0.13.0](https://github.com/quannh287/soundbar/compare/v0.12.0...v0.13.0) (2026-12-02)
 
 
