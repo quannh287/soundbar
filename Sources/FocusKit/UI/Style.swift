@@ -11,6 +11,11 @@ enum Palette {
             ? NSColor(srgbRed: 0.890, green: 0.569, blue: 0.478, alpha: 1)
             : NSColor(srgbRed: 0.800, green: 0.471, blue: 0.361, alpha: 1)
     })
+    // Dark coral is light enough that white text on it fails contrast.
+    static let onAccent = Color(nsColor: NSColor(name: nil) { look in
+        look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.12, green: 0.06, blue: 0.04, alpha: 1) : .white
+    })
     static let warning = Color(.sRGB, red: 0.831, green: 0.627, blue: 0.090)  // #d4a017
 }
 
