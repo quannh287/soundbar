@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/quannh287/soundbar/compare/v0.13.1...v0.14.0) (2026-12-10)
+
+
+### Features
+
+* redraw the panel with SwiftUI controls and a countdown ring ([#6](https://github.com/quannh287/soundbar/issues/6)) ([e7942d3](https://github.com/quannh287/soundbar/commit/e7942d377afd2446c5d4c03a9514626c0a9d8aca))
+
+
+### Bug Fixes
+
+* count the focus ring down by the second and number blocks from 1 ([#8](https://github.com/quannh287/soundbar/issues/8)) ([3740e36](https://github.com/quannh287/soundbar/commit/3740e360f9abfe2374a5feb50c84b4fe3d5ecfd6))
+
 ## [0.13.1](https://github.com/quannh287/soundbar/compare/v0.13.0...v0.13.1) (2026-12-02)
 
 
