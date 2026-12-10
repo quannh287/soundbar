@@ -142,23 +142,33 @@ struct FocusPanel: View {
 
     private var ring: some View {
         let tint = session.onBreak ? Palette.warning : Palette.accent
-        let left = session.endsAt?.timeIntervalSinceNow ?? 0
-        return ZStack {
-            Circle().stroke(Color.primary.opacity(0.13), lineWidth: 8)
-            Circle().trim(from: 0, to: max(0.003, min(1, left / blockLength)))
-                .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.4), value: session.remainingLabel)
-            VStack(spacing: 2) {
-                Text(session.remainingLabel.isEmpty ? "Focusing" : session.remainingLabel)
-                    .font(.system(size: 36, weight: .semibold).monospacedDigit())
-                Text(session.onBreak ? "Break · next block starts on its own" : "Block \(session.round)")
-                    .font(.caption).foregroundStyle(.secondary)
+        // Driven by its own clock: remainingLabel only changes once a minute.
+        return TimelineView(.periodic(from: .now, by: 1)) { context in
+            let left = max(0, session.endsAt?.timeIntervalSince(context.date) ?? 0)
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.13), lineWidth: 8)
+                Circle().trim(from: 0, to: max(0.003, min(1, left / blockLength)))
+                    .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 1), value: Int(left))
+                VStack(spacing: 2) {
+                    Text(session.endsAt == nil ? "Focusing" : Self.clock(left))
+                        .font(.system(size: 36, weight: .semibold).monospacedDigit())
+                    Text(session.onBreak ? "Break · next block starts on its own"
+                                         : "Block \(session.round + 1)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
         .frame(width: 160, height: 160)
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+    }
+
+    private static func clock(_ seconds: TimeInterval) -> String {
+        let s = Int(seconds.rounded(.up))
+        let (h, m, r) = (s / 3600, s % 3600 / 60, s % 60)
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, r) : String(format: "%d:%02d", m, r)
     }
 
     @ViewBuilder private var working: some View {
