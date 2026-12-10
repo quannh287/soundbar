@@ -34,9 +34,10 @@ struct Tile: View {
             Text(sound.display).font(.caption).lineLimit(1).minimumScaleFactor(0.85)
 
             if on {
-                Slider(value: Binding(get: { mixer.mix[sound.name] ?? 0.8 },
-                                      set: { mixer.setVolume(sound.name, $0) }), in: 0 ... 1)
-                    .controlSize(.mini)
+                PanelSlider(value: Binding(get: { Double(mixer.mix[sound.name] ?? 0.8) },
+                                           set: { mixer.setVolume(sound.name, Float($0)) }),
+                            height: 10, showsKnob: false)
+                    .padding(.horizontal, 8)
                     .accessibilityLabel("\(sound.display) volume")
             } else {
                 // A bare size read as missing data; the arrow says it is a download.
@@ -197,7 +198,7 @@ struct SoundPanel: View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "speaker.fill").font(.subheadline).foregroundStyle(.secondary)
-                Slider(value: Binding(get: { mixer.master }, set: { mixer.setMaster($0) }), in: 0 ... 1)
+                PanelSlider(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) }))
                     .accessibilityLabel("Master volume")
                 Image(systemName: "speaker.wave.3.fill").font(.subheadline).foregroundStyle(.secondary)
             }
@@ -219,7 +220,8 @@ struct SoundPanel: View {
                 }
                 .menuStyle(.borderlessButton).fixedSize().font(.subheadline)
                 Spacer()
-                Button("Stop sounds") { mixer.stopAll() }.disabled(mixer.mix.isEmpty)
+                Chip(title: "Stop sounds") { mixer.stopAll() }
+                    .disabled(mixer.mix.isEmpty).opacity(mixer.mix.isEmpty ? 0.4 : 1)
             }
             .font(.subheadline)
         }

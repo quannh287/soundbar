@@ -3,81 +3,11 @@ import SwiftUI
 struct FocusPanel: View {
     @ObservedObject var session: FocusSession
     @ObservedObject var mixer: Mixer
+    @State private var blockLength: TimeInterval = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             if session.running { active } else { setup }
-        }
-    }
-
-    // MARK: before
-
-    private var setup: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 6) {
-                Picker("", selection: Binding(get: { session.candidate?.id ?? 0 },
-                                              set: { id in
-                    session.candidate = session.candidates.first { $0.id == id }?.window
-                })) {
-                    if session.candidates.isEmpty { Text("No window").tag(CGWindowID(0)) }
-                    ForEach(session.candidates) { Text($0.label).tag($0.id) }
-                }
-                .labelsHidden()
-                .accessibilityLabel("Window to focus")
-            }
-
-            HStack(spacing: 8) {
-                Picker("", selection: $session.minutes) {
-                    ForEach([15, 25, 45, 60], id: \.self) { Text("\($0)m").tag($0) }
-                }
-                .labelsHidden().fixedSize()
-                .accessibilityLabel("Session length")
-
-                Picker("", selection: Binding(get: { session.presetName ?? "" },
-                                              set: { session.presetName = $0.isEmpty ? nil : $0 })) {
-                    Text("Keep mix").tag("")
-                    ForEach(mixer.presets) { Text($0.name).tag($0.name) }
-                }
-                .labelsHidden()
-                .accessibilityLabel("Sound to play")
-            }
-
-            effects
-
-            HStack(spacing: 8) {
-                Toggle("Shake when I drift", isOn: Binding(get: { session.nudgeGrace > 0 },
-                                                          set: { session.nudgeGrace = $0 ? 5 : 0 }))
-                    .toggleStyle(.checkbox)
-                if session.nudgeGrace > 0 {
-                    Picker("", selection: $session.nudgeGrace) {
-                        Text("after 5s").tag(5.0)
-                        Text("after 15s").tag(15.0)
-                        Text("after 30s").tag(30.0)
-                    }
-                    .labelsHidden().fixedSize()
-                    .accessibilityLabel("Wait before shaking")
-                }
-            }
-            .font(.subheadline)
-
-            Toggle("Clear its whole display, not just the window", isOn: $session.wholeDisplay)
-                .toggleStyle(.checkbox)
-                .font(.subheadline)
-
-            Toggle("Full screen while focusing", isOn: $session.fullScreen)
-                .toggleStyle(.checkbox)
-                .font(.subheadline)
-
-            Toggle("Pomodoro — break, then another block", isOn: $session.pomodoro)
-                .toggleStyle(.checkbox)
-                .font(.subheadline)
-
-            // The width has to go on the label: a bordered button sizes to its content.
-            Button { session.start() } label: {
-                Text("Start Focus").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
         .onChange(of: session.nudgeGrace) { _ in session.persist() }
         .onChange(of: session.minutes) { _ in session.persist() }
@@ -87,20 +17,92 @@ struct FocusPanel: View {
             session.persist()
             session.requestFullScreenAccess()
         }
+        // The ring needs the block's full length, which the session only exposes as an end time.
+        .onChange(of: session.endsAt) { end in
+            if let end { blockLength = max(1, end.timeIntervalSinceNow) }
+        }
     }
 
-    /// A plain menu, not a second segmented control: the tab picker above is the panel's
-    /// top-level navigation, and two identical-looking segmented rows flattened it.
-    private var effects: some View {
-        HStack(spacing: 8) {
-            Picker("", selection: $session.mode) {
-                ForEach(FocusMode.allCases) { Text($0.label).tag($0) }
-            }
-            .labelsHidden().fixedSize()
-            .accessibilityLabel("Effect")
-            .onChange(of: session.mode) { _ in session.applyAppearance() }
+    // MARK: before
 
-            Slider(value: $session.intensity, in: 0.2 ... 0.95)
+    private var setup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            windowPicker
+
+            HStack(spacing: 6) {
+                ForEach([15, 25, 45, 60], id: \.self) { m in
+                    Chip(title: "\(m)m", on: session.minutes == m) { session.minutes = m }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Session length")
+
+            FlowLayout(spacing: 6) {
+                Chip(title: "Keep mix", on: session.presetName == nil) { session.presetName = nil }
+                ForEach(mixer.presets) { preset in
+                    Chip(title: preset.name, on: session.presetName == preset.name) {
+                        session.presetName = preset.name
+                    }
+                }
+            }
+            .accessibilityLabel("Sound to play")
+
+            effects
+
+            SwitchList {
+                SwitchRow(title: "Shake when I drift", hint: "Nudges you back to the window",
+                          isOn: Binding(get: { session.nudgeGrace > 0 },
+                                        set: { session.nudgeGrace = $0 ? 5 : 0 }))
+                if session.nudgeGrace > 0 {
+                    HStack(spacing: 6) {
+                        Text("After").font(.caption).foregroundStyle(.secondary)
+                        ForEach([5.0, 15.0, 30.0], id: \.self) { s in
+                            Chip(title: "\(Int(s))s", on: session.nudgeGrace == s) { session.nudgeGrace = s }
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12).padding(.bottom, 8)
+                }
+                Divider().opacity(0.5)
+                SwitchRow(title: "Clear the whole display", hint: "Not just the window",
+                          isOn: $session.wholeDisplay)
+                Divider().opacity(0.5)
+                SwitchRow(title: "Full screen while focusing", isOn: $session.fullScreen)
+                Divider().opacity(0.5)
+                SwitchRow(title: "Pomodoro", hint: "Break, then another block", isOn: $session.pomodoro)
+            }
+
+            PrimaryButton(title: "Start Focus") { session.start() }
+        }
+    }
+
+    private var windowPicker: some View {
+        let current = session.candidate
+        let label = session.candidates.first { $0.id == current?.id }?.label
+            ?? current?.label ?? "No window"
+        return Menu {
+            if session.candidates.isEmpty { Text("No window") }
+            ForEach(session.candidates) { choice in
+                Button(choice.label) { session.candidate = choice.window }
+            }
+        } label: {
+            WindowCard(title: label, subtitle: "Pinned. Everything else dims.",
+                       pid: current?.pid, chevron: true)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Window to focus")
+    }
+
+    private var effects: some View {
+        HStack(spacing: 10) {
+            ForEach(FocusMode.allCases) { m in
+                Chip(title: m.label, on: session.mode == m) {
+                    session.mode = m
+                    session.applyAppearance()
+                }
+            }
+            PanelSlider(value: $session.intensity, range: 0.2 ... 0.95)
                 .accessibilityLabel("Effect strength")
                 .onChange(of: session.intensity) { _ in session.applyIntensity() }
         }
@@ -109,19 +111,8 @@ struct FocusPanel: View {
     // MARK: during
 
     private var active: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text(header).font(.headline)
-                Spacer()
-                if session.onBreak { Button("Skip break") { session.skipBreak() } }
-                // Not "Stop": the Sound tab has its own Stop, and these end different things.
-                Button("End focus") { session.stop() }
-            }
-
-            if session.onBreak {
-                Text("Block \(session.round) done. The next one starts on its own.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            ring.frame(maxWidth: .infinity)
 
             if session.lostTargets {
                 Label(session.wholeDisplay ? "Focused display is gone" : "Pinned window is gone",
@@ -136,53 +127,67 @@ struct FocusPanel: View {
             }
 
             if !session.onBreak { working }
+
+            HStack(spacing: 8) {
+                if session.onBreak {
+                    QuietButton(title: "Skip break") { session.skipBreak() }
+                } else {
+                    QuietButton(title: "Peek 10s") { session.peek() }
+                }
+                // Not "Stop": the Sound tab has its own Stop, and these end different things.
+                QuietButton(title: "End focus") { session.stop() }
+            }
         }
     }
 
-    private var header: String {
-        let left = session.remainingLabel
-        if session.onBreak { return left.isEmpty ? "Break" : "Break — \(left) left" }
-        return left.isEmpty ? "Focusing" : left + " left"
+    private var ring: some View {
+        let tint = session.onBreak ? Palette.warning : Palette.accent
+        let left = session.endsAt?.timeIntervalSinceNow ?? 0
+        return ZStack {
+            Circle().stroke(Color.primary.opacity(0.13), lineWidth: 8)
+            Circle().trim(from: 0, to: max(0.003, min(1, left / blockLength)))
+                .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 0.4), value: session.remainingLabel)
+            VStack(spacing: 2) {
+                Text(session.remainingLabel.isEmpty ? "Focusing" : session.remainingLabel)
+                    .font(.system(size: 36, weight: .semibold).monospacedDigit())
+                Text(session.onBreak ? "Break · next block starts on its own" : "Block \(session.round)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 160, height: 160)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var working: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 10) {
             if session.wholeDisplay {
-                Label(session.focusedDisplayName ?? "Display", systemImage: "display")
-                    .font(.subheadline).lineLimit(1)
+                WindowCard(title: session.focusedDisplayName ?? "Display", subtitle: "Whole display")
             } else {
                 ForEach(session.targets, id: \.id) { target in
-                    HStack(spacing: 5) {
-                        Image(systemName: "macwindow").font(.footnote)
-                        Text(target.label).font(.subheadline).lineLimit(1)
-                        Spacer()
+                    HStack(spacing: 6) {
+                        WindowCard(title: target.label, subtitle: "Pinned", pid: target.pid)
                         if session.targets.count > 1 {
                             Button { session.drop(target.id) } label: {
-                                Image(systemName: "xmark.circle.fill").font(.footnote)
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                             }
-                            .buttonStyle(.plain).foregroundStyle(.secondary)
+                            .buttonStyle(.plain).accessibilityLabel("Unpin \(target.label)")
                         }
                     }
                 }
+                Menu("Add window") {
+                    ForEach(session.candidates.filter { choice in
+                        !session.targets.contains { $0.id == choice.id }
+                    }) { choice in
+                        Button(choice.label) { session.add(choice.window) }
+                    }
+                }
+                .menuStyle(.borderlessButton).fixedSize().font(.subheadline)
             }
 
             effects
-
-            HStack(spacing: 8) {
-                if !session.wholeDisplay {
-                    Menu("Add window") {
-                        ForEach(session.candidates.filter { choice in
-                            !session.targets.contains { $0.id == choice.id }
-                        }) { choice in
-                            Button(choice.label) { session.add(choice.window) }
-                        }
-                    }
-                    .menuStyle(.borderlessButton).fixedSize()
-                }
-                Button("Peek 10s") { session.peek() }
-                Spacer()
-            }
-            .font(.subheadline)
         }
     }
 }
