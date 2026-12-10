@@ -3,7 +3,10 @@ set -e
 APP=SoundBar.app
 # --disable-sandbox and a local cache: Homebrew builds inside a sandbox that denies
 # SwiftPM its usual cache locations, and the formula runs this script verbatim.
-swift build -c release --disable-sandbox --cache-path .build/cache
+# SwiftPM records sdk 13.0 (the deployment target) in the binary, and macOS 26+ then renders the
+# app's AppKit controls in the legacy compatibility look; relink with the real SDK version.
+swift build -c release --disable-sandbox --cache-path .build/cache \
+  -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$(xcrun --show-sdk-version)"
 # Keeps the documented `./soundbar --list` smoke check working.
 cp .build/release/focusbar soundbar
 rm -rf "$APP"
